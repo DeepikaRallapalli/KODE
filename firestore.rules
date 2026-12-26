@@ -1,0 +1,385 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isBoundedStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    function isBoundedMapList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is map);
+    }
+
+    function hasWorkspaceAfter(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function hasWorkspace(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidWorkspace(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'coverTheme', 'activeDateKey', 'onboardingCompleted', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'coverTheme', 'activeDateKey', 'onboardingCompleted', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId == userId
+      && isValidId(data.ownerId)
+      && data.coverTheme in ['navy', 'emerald', 'burgundy', 'obsidian']
+      && isValidDateKey(data.activeDateKey)
+      && data.onboardingCompleted is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateProfile(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'email', 'role', 'company', 'division',
+        'reportingManager', 'baseLocation', 'authMethod',
+        'fastUnlockEnabled', 'dpdpConsentedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'email', 'role', 'company', 'division',
+        'reportingManager', 'baseLocation', 'authMethod',
+        'fastUnlockEnabled', 'dpdpConsentedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId == userId
+      && isValidId(data.ownerId)
+      && isBoundedStr(data.name, 1, 120)
+      && isBoundedStr(data.email, 3, 160)
+      && data.role in [
+        'Product Manager',
+        'Brand Manager',
+        'Senior Brand Manager',
+        'Group Product Manager',
+        'Marketing Head'
+      ]
+      && isBoundedStr(data.company, 0, 160)
+      && isBoundedStr(data.division, 0, 160)
+      && isBoundedStr(data.reportingManager, 0, 160)
+      && isBoundedStr(data.baseLocation, 0, 160)
+      && data.authMethod in ['microsoft', 'okta', 'otp', 'google']
+      && data.fastUnlockEnabled is bool
+      && isBoundedStr(data.dpdpConsentedAt, 0, 64)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateTeam(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'medicalAdvisor', 'regulatoryContact', 'supplyPlanner',
+        'salesHead', 'financePartner', 'agencyName', 'approvedCycleBudgetInr',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'medicalAdvisor', 'regulatoryContact', 'supplyPlanner',
+        'salesHead', 'financePartner', 'agencyName', 'approvedCycleBudgetInr',
+        'createdAt', 'updatedAt'
+      ])
+      && data.ownerId == userId
+      && isValidId(data.ownerId)
+      && isBoundedStr(data.medicalAdvisor, 0, 120)
+      && isBoundedStr(data.regulatoryContact, 0, 120)
+      && isBoundedStr(data.supplyPlanner, 0, 120)
+      && isBoundedStr(data.salesHead, 0, 120)
+      && isBoundedStr(data.financePartner, 0, 120)
+      && isBoundedStr(data.agencyName, 0, 120)
+      && data.approvedCycleBudgetInr is number
+      && data.approvedCycleBudgetInr >= 0
+      && data.approvedCycleBudgetInr <= 10000000000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidBrand(data, userId, brandId) {
+      return data.keys().hasAll([
+        'ownerId', 'id', 'name', 'skus', 'molecule', 'therapyArea', 'cycle',
+        'lifecycleStage', 'zones', 'isPrimary', 'salesTargetCr',
+        'marketShareTargetPct', 'rxTargetPerMonth', 'dataSource', 'competitors',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'id', 'name', 'skus', 'molecule', 'therapyArea', 'cycle',
+        'lifecycleStage', 'zones', 'isPrimary', 'salesTargetCr',
+        'marketShareTargetPct', 'rxTargetPerMonth', 'dataSource', 'competitors',
+        'createdAt', 'updatedAt'
+      ])
+      && data.ownerId == userId
+      && data.id == brandId
+      && isValidId(data.ownerId)
+      && isValidId(data.id)
+      && isBoundedStr(data.name, 1, 120)
+      && isBoundedStr(data.skus, 0, 200)
+      && isBoundedStr(data.molecule, 0, 160)
+      && isBoundedStr(data.therapyArea, 0, 120)
+      && isBoundedStr(data.cycle, 0, 100)
+      && data.lifecycleStage in ['Launch', 'Growth', 'Mature']
+      && isBoundedStr(data.zones, 0, 200)
+      && data.isPrimary is bool
+      && data.salesTargetCr is number
+      && data.salesTargetCr >= 0
+      && data.salesTargetCr <= 100000
+      && data.marketShareTargetPct is number
+      && data.marketShareTargetPct >= 0
+      && data.marketShareTargetPct <= 100
+      && data.rxTargetPerMonth is number
+      && data.rxTargetPerMonth >= 0
+      && data.rxTargetPerMonth <= 100000000
+      && data.dataSource in ['IQVIA', 'AWACS', 'Company sales MIS']
+      && isBoundedStringList(data.competitors, 25)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidDayEntry(data, userId, dateKey) {
+      return data.keys().hasAll([
+        'ownerId', 'dateKey', 'dayLabel', 'dayNum', 'fullDateLabel', 'priority',
+        'priorityBrandIds', 'kpis', 'approvals', 'budgetCommittedInr', 'asks',
+        'decisions', 'fieldFeedback', 'kolInsight', 'actions', 'waitingOn',
+        'wrapUpSummary', 'rawTranscripts', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'dateKey', 'dayLabel', 'dayNum', 'fullDateLabel', 'priority',
+        'priorityBrandIds', 'kpis', 'approvals', 'budgetCommittedInr', 'asks',
+        'decisions', 'fieldFeedback', 'kolInsight', 'actions', 'waitingOn',
+        'wrapUpSummary', 'wrapUpDurationSec', 'loggedInSeconds', 'rawTranscripts',
+        'createdAt', 'updatedAt'
+      ])
+      && data.ownerId == userId
+      && data.dateKey == dateKey
+      && isValidId(data.ownerId)
+      && isValidDateKey(data.dateKey)
+      && isBoundedStr(data.dayLabel, 0, 16)
+      && isBoundedStr(data.dayNum, 0, 8)
+      && isBoundedStr(data.fullDateLabel, 0, 48)
+      && isBoundedStr(data.priority, 0, 400)
+      && isBoundedStringList(data.priorityBrandIds, 6)
+      && isBoundedMapList(data.kpis, 6)
+      && isBoundedMapList(data.approvals, 50)
+      && data.budgetCommittedInr is number
+      && data.budgetCommittedInr >= 0
+      && data.budgetCommittedInr <= 10000000000
+      && isBoundedMapList(data.asks, 50)
+      && isBoundedMapList(data.decisions, 50)
+      && isBoundedStr(data.fieldFeedback, 0, 2000)
+      && isBoundedStr(data.kolInsight, 0, 2000)
+      && isBoundedMapList(data.actions, 50)
+      && isBoundedStr(data.waitingOn, 0, 500)
+      && isBoundedStr(data.wrapUpSummary, 0, 1200)
+      && (!('wrapUpDurationSec' in data) || (data.wrapUpDurationSec is number && data.wrapUpDurationSec >= 0 && data.wrapUpDurationSec <= 86400))
+      && (!('loggedInSeconds' in data) || (data.loggedInSeconds is number && data.loggedInSeconds >= 0 && data.loggedInSeconds <= 86400))
+      && isBoundedMapList(data.rawTranscripts, 20)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'headline', 'executiveBullets', 'highlights',
+        'risksAndDeadlines', 'nextWeekFocus', 'generatedAt', 'mode',
+        'scopeLabel', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'headline', 'executiveBullets', 'highlights',
+        'risksAndDeadlines', 'nextWeekFocus', 'generatedAt', 'mode',
+        'scopeLabel', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId == userId
+      && isValidId(data.ownerId)
+      && isBoundedStr(data.headline, 1, 300)
+      && isBoundedStringList(data.executiveBullets, 20)
+      && isBoundedMapList(data.highlights, 20)
+      && isBoundedStringList(data.risksAndDeadlines, 20)
+      && isBoundedStringList(data.nextWeekFocus, 20)
+      && isBoundedStr(data.generatedAt, 0, 64)
+      && data.mode in ['weekly_brand', 'portfolio', 'monthly_deck']
+      && isBoundedStr(data.scopeLabel, 0, 160)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // ---------- Root User Workspace ----------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidWorkspace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'coverTheme', 'activeDateKey', 'onboardingCompleted', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Private PII Documents ('profile' & 'team')
+      match /private/{docId} {
+        allow get: if isValidId(userId) && docId in ['profile', 'team'] && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId)
+          && isOwner(userId)
+          && (
+            (docId == 'profile' && isValidPrivateProfile(incoming(), userId))
+            || (docId == 'team' && isValidPrivateTeam(incoming(), userId))
+          )
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasWorkspaceAfter(userId);
+        allow update: if isValidId(userId)
+          && isOwner(userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (docId == 'profile'
+              && isValidPrivateProfile(incoming(), userId)
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'email', 'role', 'company', 'division',
+                'reportingManager', 'baseLocation', 'authMethod',
+                'fastUnlockEnabled', 'dpdpConsentedAt', 'updatedAt'
+              ]))
+            || (docId == 'team'
+              && isValidPrivateTeam(incoming(), userId)
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'medicalAdvisor', 'regulatoryContact', 'supplyPlanner',
+                'salesHead', 'financePartner', 'agencyName',
+                'approvedCycleBudgetInr', 'updatedAt'
+              ]))
+          )
+          && hasWorkspace(userId);
+        allow delete: if isValidId(userId) && docId in ['profile', 'team'] && isOwner(userId);
+      }
+
+      // Brands Subcollection
+      match /brands/{brandId} {
+        allow get: if isValidId(userId) && isValidId(brandId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(brandId)
+          && isOwner(userId)
+          && isValidBrand(incoming(), userId, brandId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasWorkspaceAfter(userId);
+        allow update: if isValidId(userId)
+          && isValidId(brandId)
+          && isOwner(userId)
+          && isValidBrand(incoming(), userId, brandId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'skus', 'molecule', 'therapyArea', 'cycle', 'lifecycleStage',
+            'zones', 'isPrimary', 'salesTargetCr', 'marketShareTargetPct',
+            'rxTargetPerMonth', 'dataSource', 'competitors', 'updatedAt'
+          ])
+          && hasWorkspace(userId);
+        allow delete: if isValidId(userId) && isValidId(brandId) && isOwner(userId);
+      }
+
+      // Day Entries Subcollection
+      match /entries/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && isValidDayEntry(incoming(), userId, dateKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasWorkspaceAfter(userId);
+        allow update: if isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && isValidDayEntry(incoming(), userId, dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().dateKey == existing().dateKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'dayLabel', 'dayNum', 'fullDateLabel', 'priority',
+            'priorityBrandIds', 'kpis', 'approvals', 'budgetCommittedInr',
+            'asks', 'decisions', 'fieldFeedback', 'kolInsight', 'actions',
+            'waitingOn', 'wrapUpSummary', 'wrapUpDurationSec',
+            'loggedInSeconds', 'rawTranscripts', 'updatedAt'
+          ])
+          && hasWorkspace(userId);
+        allow delete: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId);
+      }
+
+      // Saved Reports Subcollection
+      match /reports/{reportId} {
+        allow get: if isValidId(userId) && isValidId(reportId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(reportId)
+          && isOwner(userId)
+          && isValidReport(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasWorkspaceAfter(userId);
+        allow update: if isValidId(userId)
+          && isValidId(reportId)
+          && isOwner(userId)
+          && isValidReport(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'headline', 'executiveBullets', 'highlights', 'risksAndDeadlines',
+            'nextWeekFocus', 'generatedAt', 'mode', 'scopeLabel', 'updatedAt'
+          ])
+          && hasWorkspace(userId);
+        allow delete: if isValidId(userId) && isValidId(reportId) && isOwner(userId);
+      }
+    }
+  }
+}

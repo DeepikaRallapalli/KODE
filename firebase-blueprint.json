@@ -1,0 +1,477 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Root workspace metadata owned by a single authenticated brand manager.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the workspace owner."
+        },
+        "coverTheme": {
+          "type": "string",
+          "enum": ["navy", "emerald", "burgundy", "obsidian"],
+          "maxLength": 32
+        },
+        "activeDateKey": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 16
+        },
+        "onboardingCompleted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "coverTheme", "activeDateKey", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "UserProfilePrivate": {
+      "title": "UserProfilePrivate",
+      "description": "Private PII profile information stored under users/{userId}/private/profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "Product Manager",
+            "Brand Manager",
+            "Senior Brand Manager",
+            "Group Product Manager",
+            "Marketing Head"
+          ],
+          "maxLength": 64
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "division": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "reportingManager": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "baseLocation": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "authMethod": {
+          "type": "string",
+          "enum": ["microsoft", "okta", "otp", "google"],
+          "maxLength": 32
+        },
+        "fastUnlockEnabled": {
+          "type": "boolean"
+        },
+        "dpdpConsentedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "email",
+        "role",
+        "company",
+        "division",
+        "reportingManager",
+        "baseLocation",
+        "authMethod",
+        "fastUnlockEnabled",
+        "dpdpConsentedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeamContactsPrivate": {
+      "title": "TeamContactsPrivate",
+      "description": "Cross-functional contacts and approved cycle budget cap stored privately.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "medicalAdvisor": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "regulatoryContact": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "supplyPlanner": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "salesHead": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "financePartner": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "agencyName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "approvedCycleBudgetInr": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "medicalAdvisor",
+        "regulatoryContact",
+        "supplyPlanner",
+        "salesHead",
+        "financePartner",
+        "agencyName",
+        "approvedCycleBudgetInr",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Brand": {
+      "title": "Brand",
+      "description": "Pharmaceutical brand configuration, targets, and bounded competitors list.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "skus": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "molecule": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "therapyArea": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "cycle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "lifecycleStage": {
+          "type": "string",
+          "enum": ["Launch", "Growth", "Mature"],
+          "maxLength": 20
+        },
+        "zones": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "isPrimary": {
+          "type": "boolean"
+        },
+        "salesTargetCr": {
+          "type": "number"
+        },
+        "marketShareTargetPct": {
+          "type": "number"
+        },
+        "rxTargetPerMonth": {
+          "type": "number"
+        },
+        "dataSource": {
+          "type": "string",
+          "enum": ["IQVIA", "AWACS", "Company sales MIS"],
+          "maxLength": 40
+        },
+        "competitors": {
+          "type": "array",
+          "description": "Up to 25 tracked competitor brand names."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "name",
+        "skus",
+        "molecule",
+        "therapyArea",
+        "cycle",
+        "lifecycleStage",
+        "zones",
+        "isPrimary",
+        "salesTargetCr",
+        "marketShareTargetPct",
+        "rxTargetPerMonth",
+        "dataSource",
+        "competitors",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DayEntry": {
+      "title": "DayEntry",
+      "description": "Single day journal page containing K/O/D/E sections and bounded voice transcripts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 16
+        },
+        "dayLabel": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "dayNum": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "fullDateLabel": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "priority": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "priorityBrandIds": {
+          "type": "array"
+        },
+        "kpis": {
+          "type": "array"
+        },
+        "approvals": {
+          "type": "array"
+        },
+        "budgetCommittedInr": {
+          "type": "number"
+        },
+        "asks": {
+          "type": "array"
+        },
+        "decisions": {
+          "type": "array"
+        },
+        "fieldFeedback": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "kolInsight": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "actions": {
+          "type": "array"
+        },
+        "waitingOn": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "wrapUpSummary": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "wrapUpDurationSec": {
+          "type": "number"
+        },
+        "loggedInSeconds": {
+          "type": "number"
+        },
+        "rawTranscripts": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "dateKey",
+        "dayLabel",
+        "dayNum",
+        "fullDateLabel",
+        "priority",
+        "priorityBrandIds",
+        "kpis",
+        "approvals",
+        "budgetCommittedInr",
+        "asks",
+        "decisions",
+        "fieldFeedback",
+        "kolInsight",
+        "actions",
+        "waitingOn",
+        "wrapUpSummary",
+        "rawTranscripts",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GeneratedReport": {
+      "title": "GeneratedReport",
+      "description": "Saved weekly, portfolio, or monthly executive report draft.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "headline": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "executiveBullets": {
+          "type": "array"
+        },
+        "highlights": {
+          "type": "array"
+        },
+        "risksAndDeadlines": {
+          "type": "array"
+        },
+        "nextWeekFocus": {
+          "type": "array"
+        },
+        "generatedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["weekly_brand", "portfolio", "monthly_deck"],
+          "maxLength": 32
+        },
+        "scopeLabel": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "headline",
+        "executiveBullets",
+        "highlights",
+        "risksAndDeadlines",
+        "nextWeekFocus",
+        "generatedAt",
+        "mode",
+        "scopeLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Root workspace metadata document for a single brand manager."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfilePrivate" },
+      "description": "Isolated private documents ('profile' and 'team') containing PII and contacts."
+    },
+    "/users/{userId}/brands/{brandId}": {
+      "schema": { "$ref": "#/entities/Brand" },
+      "description": "Brand portfolio configurations, targets, and competitor lists."
+    },
+    "/users/{userId}/entries/{dateKey}": {
+      "schema": { "$ref": "#/entities/DayEntry" },
+      "description": "Daily K/O/D/E journal pages keyed by YYYY-MM-DD."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/GeneratedReport" },
+      "description": "Saved weekly, portfolio, and monthly report drafts."
+    }
+  }
+}
